@@ -853,6 +853,7 @@ const RG_N = 5;                         // 한 문제의 회사 수 (2026-11-20 
 const RG_STEPS = [5, 10, 20, 30, 50, 100, 150];
 // 시작 순위가 뒤로 갈수록 시총 차이가 작아서 간격을 벌림: [이 순위 밖에서 시작하면, 최소 간격]
 // 다음 순위까지 최소 간격 (2026-11-23): 30위 넘으면 30, 50위 넘으면 50, 100위 넘으면 100
+const RG_SMALL_CAP = 2000e8, RG_SMALL_GAP = 800e8;   // 2,000억 미만이면 다음 회사와 시총 800억 이상 차이
 function rgMinGap(r) { return r > 100 ? 100 : r > 50 ? 50 : r > 30 ? 30 : 5; }
 const RG_MKT = { KOSPI: "코스피", KOSDAQ: "코스닥" };
 
@@ -879,7 +880,14 @@ function newRankGame() {
     while (ranks.length < RG_N) {
       const r = ranks[ranks.length - 1];
       const ok = RG_STEPS.filter((st) => st >= rgMinGap(r));
-      ranks.push(r + ok[Math.floor(Math.random() * ok.length)]);
+      let next = r + ok[Math.floor(Math.random() * ok.length)];
+      // 시총 2,000억 미만 회사 다음은 시총이 800억 이상 작은 회사로 (순위 간격만으론 구분이 어려움, 2026-11-30)
+      const cur = list[r - 1];
+      if (cur && cur.mcap < RG_SMALL_CAP) {
+        const j = list.findIndex((x, i) => i >= r && x.mcap <= cur.mcap - RG_SMALL_GAP);
+        if (j < 0) { next = Infinity; } else { next = Math.max(next, j + 1); }
+      }
+      ranks.push(next);
     }
   } while (ranks[RG_N - 1] > list.length);
   const items = ranks.map((r) => ({ ...list[r - 1], rank: r }));
