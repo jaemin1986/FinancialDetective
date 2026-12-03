@@ -162,10 +162,15 @@ function renderCompare(list, answerIdx) {
     const table = r.rows
       ? tableHtml({ years: r.years, ttm: r.ttm }, [{ title: "", rows: r.rows }], r.ttm || null)
       : `<p class="muted small">재무 데이터 없음</p>`;
+    // 오른쪽 위: 연결/별도·시장 표시 + 네이버 증권 종목 페이지(새 탭) 버튼 (2026-12-03)
+    const naver = /^[0-9A-Z]{6}$/.test(String(r.code || ""))
+      ? `<a class="tag naver-btn" href="https://stock.naver.com/domestic/stock/${r.code}/price" target="_blank" rel="noopener">N 네이버 ↗</a>` : "";
     return `<div class="cmp-card${i === answerIdx ? " answer" : ""}">
-      ${dartOpen}<div class="cmp-head"><span class="cmp-name">${i === answerIdx ? "★ " : ""}${r.name}</span>
-        <span class="tags">${fs}<span class="tag">${r.market}</span></span></div>
-      <div class="industry">${r.industry || r.industry_code}${dartNote}</div>${dartClose}
+      <div class="cmp-top">
+        ${dartOpen || `<div class="cmp-left">`}<div class="cmp-head"><span class="cmp-name">${i === answerIdx ? "★ " : ""}${r.name}</span></div>
+        <div class="industry">${r.industry || r.industry_code}${dartNote}</div>${dartClose || "</div>"}
+        <span class="tags">${fs}<span class="tag">${r.market}</span>${naver}</span>
+      </div>
       ${key}${table}
     </div>`;
   }).join("");
@@ -1232,7 +1237,12 @@ function saveBtn(t) {
   if (!state.session || !t.code) return "";
   const k = state.saveTargets.push(t) - 1;
   const on = state.saved && state.saved.has(t.code);
-  return `<button type="button" class="save-btn${on ? " on" : ""}" data-save="${k}">${on ? "★ 저장됨" : "☆ 종목 저장"}</button>`;
+  // 시총 게임 결과는 칸이 좁아서 두 줄("☆ 종목" / "저장")로 (2026-12-03)
+  const two = t.source === "rank";
+  return `<button type="button" class="save-btn${on ? " on" : ""}${two ? " two" : ""}" data-save="${k}">${saveLabel(on, two)}</button>`;
+}
+function saveLabel(on, two) {
+  return two ? (on ? "★<br>저장됨" : "☆ 종목<br>저장") : (on ? "★ 저장됨" : "☆ 종목 저장");
 }
 
 async function loadSaved(force) {
@@ -1278,7 +1288,7 @@ $("saveOk").addEventListener("click", async () => {
     await loadSaved(true);
     document.querySelectorAll(`.save-btn[data-save]`).forEach((b) => {     // 같은 회사 버튼 모두 '저장됨'으로
       const x = state.saveTargets[Number(b.dataset.save)];
-      if (x && x.code === t.code) { b.classList.add("on"); b.textContent = "★ 저장됨"; }
+      if (x && x.code === t.code) { b.classList.add("on"); b.innerHTML = saveLabel(true, b.classList.contains("two")); }
     });
     toast(`${t.name} 저장했어요`);
     if (!$("screenSaved").hidden) renderSaved();
