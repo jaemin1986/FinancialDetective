@@ -58,7 +58,10 @@ BS_ITEMS = {
     ],
     "noncurrent_assets": [
         dict(key="ppe", label="유형자산", show="always",
-             alts=[["ifrs-full_PropertyPlantAndEquipment"]], names=["유형자산"]),
+             alts=[["ifrs-full_PropertyPlantAndEquipment"],
+                   # 분기보고서 181개사가 이 ID만 씀(사용권자산 포함, 사용권자산 줄은 따로 없음) (2026-12-17)
+                   ["ifrs-full_PropertyPlantAndEquipmentIncludingRightofuseAssets"]],
+             names=["유형자산"]),
         dict(key="intangibles", label="무형자산(영업권 포함)", show="material",
              alts=[["ifrs-full_IntangibleAssetsAndGoodwill"],
                    ["ifrs-full_IntangibleAssetsOtherThanGoodwill", "ifrs-full_Goodwill",

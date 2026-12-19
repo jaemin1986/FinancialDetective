@@ -12,9 +12,11 @@
 6) 시총 순위 게임 데이터(docs/rank.json) 갱신
 """
 import argparse
+import hashlib
 import subprocess
 import sys
 from datetime import date, timedelta
+from pathlib import Path
 
 from common import DATA, RAW, quiz_today, supabase_rest, now_kst, read_json
 
@@ -48,11 +50,21 @@ def main():
         mark = RAW / "financials_refreshed.txt"
         last = date.fromisoformat(mark.read_text().strip()) if mark.exists() else None
         due = last is None or (t.month in SEASON_MONTHS and (t.date() - last).days >= 7)
+        # 계정 분류표(fin_extract.py)가 바뀌면 시즌이 아니어도 캐시에서 다시 추출 (2026-12-17 추가).
+        # 캐시가 있으면 API 호출은 거의 없음. 해시는 data/raw(Actions 캐시)에 기록
+        rule_mark = RAW / "fin_extract_hash.txt"
+        rule_hash = hashlib.sha256((Path(__file__).parent / "fin_extract.py").read_bytes()).hexdigest()
+        rule_changed = not rule_mark.exists() or rule_mark.read_text().strip() != rule_hash
         if due:
             print(f"재무제표 갱신 (마지막 갱신 {last or '기록 없음'})")
             run("scripts/fetch_financials.py")
             mark.parent.mkdir(parents=True, exist_ok=True)
             mark.write_text(t.date().isoformat())
+        elif rule_changed:
+            print("계정 분류표가 바뀌어 재무제표를 다시 추출")
+            run("scripts/fetch_financials.py")
+        rule_mark.parent.mkdir(parents=True, exist_ok=True)
+        rule_mark.write_text(rule_hash)
     run("scripts/fetch_market_cap.py")
 
     today = quiz_today()
